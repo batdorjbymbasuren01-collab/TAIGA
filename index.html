@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>Taiga – Бэлчээрийн эрсдэлийн үнэлгээ</title>
+<meta name="claude:search" content="Taiga is an interactive dashboard that scores pasture degradation risk from 0 to 100 for each province of Mongolia, with a shaded province map, regional view, ranked list and a simulator with sliders. Looks like a clean green-to-red choropleth risk dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d4a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Taiga"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#f3f8e8;--card:#fdfef9;--tx:#2a3a29;--mu:#6c7f66;--bd:#dce8c6;--lo:#79b873;--mid:#dcb84a;--hi:#df7a66;--ac:#4f8f55;--sea:#e6f0d2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--tx:#e6efe7;--mu:#98a89b;--bd:#2c3b2f;--ac:#5cc07f;--sea:#16211a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--tx:#e6efe7;--mu:#98a89b;--bd:#2c3b2f;--ac:#5cc07f;--sea:#16211a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 16%,var(--bg)) 0,var(--bg) 300px) no-repeat,var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 16px 8px;max-width:1000px;margin:auto}
+h1{margin:0;font-size:24px}h1 span{color:var(--ac)}
+.sub{color:var(--mu);margin:4px 0 0;font-size:14px}
+main{max-width:1000px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:0 2px 12px rgba(90,120,60,.09)}
+.card h2{margin:0 0 10px;font-size:16px}
+.row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:14px}
+.row:hover,.row.on{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.row .n{width:110px;flex:none}.row .b{flex:1;height:10px;background:var(--bd);border-radius:6px;overflow:hidden}
+.row .b i{display:block;height:100%;border-radius:6px}.row .s{width:28px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.list{max-height:520px;overflow-y:auto}
+.big{font-size:54px;font-weight:700;line-height:1}
+.tag{display:inline-block;padding:3px 11px;border-radius:20px;color:#27351f;font-size:13px;font-weight:700;margin-left:8px;vertical-align:middle}
+.k{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-top:10px}
+.k b{color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.act{margin:10px 0 0;padding-left:18px;font-size:14px}
+.note{grid-column:1/-1;color:var(--mu);font-size:12.5px}
+.contrib{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:12px}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mu);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.mh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}.mh h2{margin:0}
+.seg button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+#map{width:100%;height:auto;background:var(--sea);border-radius:10px}
+#map polygon[data-i]{cursor:pointer;transition:fill-opacity .15s}
+#map polygon[data-i]:hover{fill-opacity:1;stroke:var(--tx);stroke-width:1.6}
+.grad{height:10px;border-radius:6px;background:linear-gradient(90deg,hsl(135 55% 56%),hsl(68 55% 56%),hsl(0 55% 56%));flex:1;min-width:140px;margin:3px 0}
+.sc{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu);margin-top:8px}
+#tip{position:absolute;pointer-events:none;display:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:5;min-width:150px;line-height:1.45}
+.zm{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.zm button{width:32px;height:32px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font-size:16px;cursor:pointer}
+#map{cursor:grab;touch-action:pan-y}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.tg div{border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.tg b{display:block;font-size:24px;line-height:1.15}.tg span{font-size:12px;color:var(--mu)}
+.alert{margin-top:10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--hi) 14%,transparent);font-size:13px}
+#ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}#ana h3{margin:0 0 8px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.fl{display:none}}
+#map{transition:background .4s}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--card);border-top:1px solid var(--bd);z-index:20;padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs a{flex:1;text-align:center;padding:8px 2px 6px;font-size:11px;color:var(--mu);cursor:pointer;display:flex;flex-direction:column;gap:1px;font-size:11px}#tabs a b{font-size:19px;line-height:1.1}#tabs a.on{color:var(--ac);font-weight:700}
+@media(max-width:760px){#tabs{display:flex}main{padding-bottom:90px}}
+#inst{margin-top:10px;border:1px solid var(--ac);background:transparent;color:var(--ac);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}#insth{margin-top:8px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-size:13px;line-height:1.6}#insth[hidden]{display:none}
+.ad{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--bd);font-size:14px;cursor:pointer}.ad input{margin-top:4px;accent-color:var(--ac)}.pr{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;color:#27351f;flex:none;margin-top:2px}
+</style>
+</head>
+<body>
+<header>
+<h1>Taiga <span>🌲</span></h1>
+<p class="sub">Бэлчээрийн доройтол болон зудын эрсдэлийг нэг дор харуулах платформ</p>
+<button id="inst">📲 Апп болгон суулгах</button>
+<div id="insth" hidden><b>iPhone (Safari):</b> Хуваалцах товч → “Add to Home Screen”.<br><b>Android (Chrome):</b> ⋮ цэс → “Install app” эсвэл “Add to Home screen”.<br><b>Компьютер (Chrome/Edge):</b> хаягийн мөрийн баруун талын суулгах дүрс.<br>Дууссаны дараа утасны дэлгэц дээрх Taiga дүрсээр апп шиг нээгдэнэ.</div>
+</header>
+<main>
+<section class='card' style='grid-column:1/-1'>
+<div class='mh'><h2>📍 Өнөөдрийн нөхцөл байдал · <span id='td'></span></h2><span style='font-size:12px;color:var(--mu)'>Нээлттэй эх сурвалжаас авсан мэдээ · шинэчилсэн: 2026.12.14 (шууд биш)</span></div>
+<div class='tg'>
+<div><b style='color:#5b6fd6'>−25°C</b><span>Улаанбаатар · Дархан −26°C, Эрдэнэт −19°C (12.13)</span></div>
+<div><b style='color:#5b6fd6'>5%</b><span>Тэр өвөл олон жилийн дунджаас илүү хүйтрэх төлөвтэй</span></div>
+<div><b style='color:var(--hi)'>35 · 247 · 40</b><span>Зудын эрсдэл маш өндөр · дунд · бага сумын тоо</span></div>
+<div><b style='color:var(--hi)'>8% · 18%</b><span>Нийт нутгийн 8%-д мал өвлийн нэн их, 18%-д их хүндрэлтэй (11-р сар)</span></div>
+<div><b style='color:var(--mid)'>53%</b><span>61 сая толгой малын 53% нь хүнд нөхцөлд өвлөнө</span></div>
+<div><b>58.1 сая</b><span>2025 оны эцсийн мал тооллого (2026 оны тооллого 12.7–17-нд)</span></div>
+<div><b style='color:var(--hi)'>+82.7%</b><span>Том малын зүй бүс хорогдол: 2026 оны эхний 9 сард 392.8 мянга</span></div>
+<div><b style='color:var(--lo)'>89%</b><span>Өвөлжилт, хаваржилтын бэлтгэлийн гүйцэтгэл</span></div>
+</div>
+<div class='alert'>⚠️ Ирэх 10 хоногт ихэнх нутгаар жиндүү хүйтэн хэвээр байхаар мэдээлсэн. Баян-Өлгий, Увс, Ховд, Завхан, Өмнөговьийн ихэнх нутгаар мал өвлийн хүндрэл их, нэн их байхаар төлөвлөгдсөн.</div>
+<p class='note' style='margin:8px 0 0'>Эх сурвалж: iKon.mn (2026.11.20, 12.13), МҮОНРТ (2026.11.25), ҮСХ, ХХААХҮЯ-ны мэдээ. Тоон утгуудыг гараар шинэчилж байгаа тул төрсөн огноог хараарай.</p>
+</section>
+<div id="stats" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+<section class="card" style="grid-column:1/-1">
+<div class="mh"><h2>Эрсдэлийн газрын зураг</h2><span class="seg" id="lseg"><button id="l1">Бэлчээр</button><button id="l2" class="on">❄ Зуд</button><button id="l3">Нэгдсэн</button></span><label style='font-size:13px;color:var(--mu);cursor:pointer'><input type='checkbox' id='snw' checked> ❄ Цасны бүрхэвч</label><span class="seg"><button id="m1" class="on">Аймгаар</button><button id="m2">Бүс нутгаар</button></span></div>
+<div style="position:relative"><svg id="map" viewBox="0 0 580 290"></svg><div id="tip"></div><div class="zm"><button id="zi" title="Томруулах">+</button><button id="zo" title="Жижигрүүлэх">−</button><button id="zr" title="Анхны байдал">⟲</button><button id="zf" title="Сонгосон нутагт төвлөрөх">◎</button></div></div>
+<div class="sc"><span>Бага (0)</span><div class="grad"></div><span>Өндөр (100)</span></div>
+<div class="leg"><span>Нутаг дээр дарж аймгаа сонгоно · хилийн зураглал ойролцоо</span></div>
+</section>
+<section class='card' style='grid-column:1/-1'><h2>📊 Дүн шинжилгээ</h2><div id='ana'></div><p class='note' style='margin:10px 0 0'>Малын хуваарилалт, нутгийн үзүүлэлтүүд жишээ өгөгдөл тул корреляцын (r) утгууд нь зөвхөн жишээг харуулах зорилготой.</p></section>
+<section class="card">
+<h2>Аймгуудын эрсдэлийн эрэмбэ</h2>
+<div class="list" id="list"></div>
+</section>
+<section>
+<div class="card" id="detail"></div>
+<div class="card" id="adv" style="margin-top:14px"></div>
+<div class="card" style="margin-top:14px">
+<h2>Симулятор: үзүүлэлтээ өөрөө өөрчилж үз</h2>
+<div id="sliders"></div>
+<div style="margin-top:12px"><span class="big" id="simScore">0</span><span class="tag" id="simTag"></span></div>
+</div>
+</section>
+<p class="note">⚠️ Энэ бол демо хувилбар. Утгууд жишээ (загварчилсан) өгөгдөл бөгөөд бодит MODIS (NDVI), ERA5 (хур тунадас, температур) болон малын тооны мэдээллээр солигдоно. Оноо нь жинлэсэн томьёо; дараагийн шатанд Machine Learning загвар үүнийг орлоно. Газрын зураг дээрх аймгийн хил нь ойролцоо. Зудын оноо нь өвс тэжээлийн нөөц, бэлчээрийн байдал, цасны зузаан, хүйтэн, малын ачааллыг нэгтгэсэн жишээ томьёо бөгөөд албан ёсны прогноз биш. Зудын оноо нь манай загвар (50%) болон 2026 оны 11-р сарын албан ёсны урьдчилсан төлвийн ангилал (50%)-ыг хослуулсан тооцоо болохоос албан ёсны оноо биш. Эх сурвалж: iKon.mn (2026.11.20). Цасны зузаан, температур, өвс тэжээлийн нөөцийн тоон утгууд одоогоор жишээ.</p>
+</main>
+<nav id="tabs"><a data-t="today" class="on"><b>🏠</b>Нүүр</a><a data-t="map"><b>🗺️</b>Зураг</a><a data-t="adv"><b>✅</b>Зөвлөмж</a><a data-t="ana"><b>📊</b>Шинжилгээ</a></nav>
+<script>
+// [нэр, NDVI, хур тунадасны хазайлт %, температурын хазайлт °C, малын ачаалал]
+const D=[["Өмнөговь",.14,-25,2.1,1.1],["Дундговь",.17,-20,1.9,1.4],["Дорноговь",.15,-18,1.8,1.0],["Говь-Алтай",.16,-15,1.6,.9],["Баянхонгор",.2,-12,1.5,1.3],["Ховд",.22,-8,1.4,1.2],["Завхан",.28,-5,1.2,1.1],["Увс",.25,-6,1.3,1.2],["Баян-Өлгий",.3,0,1,1.3],["Архангай",.42,5,.8,1.5],["Өвөрхангай",.33,-3,1.1,1.6],["Төв",.35,-4,1.3,1.5],["Сэлэнгэ",.5,8,.9,.8],["Булган",.4,2,1,1],["Хөвсгөл",.45,6,.7,1.1],["Орхон",.45,4,1,.9],["Дархан-Уул",.48,5,1,.8],["Хэнтий",.34,-6,1.2,1.2],["Дорнод",.3,-10,1.5,.9],["Сүхбаатар",.26,-12,1.6,1],["Говьсүмбэр",.2,-14,1.7,1],["Улаанбаатар",.38,-3,1.4,.6]];
+const W={ndvi:.35,rain:.25,temp:.15,load:.25};
+const C={ndvi:"#8cc98a",rain:"#8fbfe6",temp:"#ecd272",load:"#c9a27a"};
+const L={ndvi:"Ургамалжилт (NDVI)",rain:"Хур тунадас",temp:"Температур",load:"Малын ачаалал"};
+const cl=x=>Math.max(0,Math.min(1,x));
+const col=v=>`hsl(${Math.round(135-1.35*cl(v/100)*100)} 55% 56%)`;
+function parts(n,r,t,l){return{ndvi:100*W.ndvi*(1-cl((n-.1)/.5)),rain:100*W.rain*(1-cl((r+50)/100)),temp:100*W.temp*cl((t+1)/4),load:100*W.load*cl((l-.5)/1.5)}}
+const score=p=>Math.round(p.ndvi+p.rain+p.temp+p.load);
+const cls=s=>s<35?["Бага эрсдэлтэй","var(--lo)",["Одоогийн бэлчээрийн менежментийг үргэлжлүүлэх","Улирлын чанартай хяналт хийх"]]:s<60?["Дунд эрсдэлтэй","var(--mid)",["Бэлчээрийн ээлжит ашиглалтыг нэвтрүүлэх","Малын тоо толгойг даацад ойртуулах","Хур тунадасны урьдчилсан мэдээг тогтмол хянах"]]:["Өндөр эрсдэлтэй","var(--hi)",["Бэлчээрийг түр амраах, хаваржаа зуслангийн хуваарийг өөрчлөх","Малын ачааллыг яаралтай бууруулах","Өвс тэжээлийн нөөцийг нэмэгдүүлэх","Орон нутгийн шийдвэр гаргагчид анхааруулга илгээх"]];
+const OFN=['Мэдээлэлд дурдаагүй','Зуншлага оройтсон/гандуу (цөөн сум)','Зарим нутгаар мал өвлийн хүндрэл их, нэн их','Ихэнх нутгаар мал өвлийн хүндрэл их, нэн их'];
+const OF={};['Баян-Өлгий','Увс','Ховд','Завхан','Өмнөговь'].forEach(n=>OF[n]=3);['Говь-Алтай','Баянхонгор','Хөвсгөл','Архангай','Булган','Өвөрхангай','Дундговь'].forEach(n=>OF[n]=2);['Сүхбаатар','Төв','Дорноговь','Хэнтий'].forEach(n=>OF[n]=1);
+const DZ={'Өмнөговь':[.5,3,.5],'Дундговь':[.45,5,-1],'Дорноговь':[.5,4,0],'Говь-Алтай':[.6,8,-1.5],'Баянхонгор':[.55,12,-2],'Ховд':[.7,14,-1],'Завхан':[.7,20,-2.5],'Увс':[.8,22,-3],'Баян-Өлгий':[.75,28,-2],'Архангай':[.65,30,-3],'Өвөрхангай':[.55,24,-2.5],'Төв':[.6,15,-1.5],'Сэлэнгэ':[1,18,-1],'Булган':[.8,22,-2],'Хөвсгөл':[.85,35,-3.5],'Орхон':[.9,18,-1.5],'Дархан-Уул':[.95,16,-1],'Хэнтий':[.6,20,-2],'Дорнод':[.5,10,-1],'Сүхбаатар':[.45,8,-1.5],'Говьсүмбэр':[.55,6,-1],'Улаанбаатар':[1,14,-1]};
+const rows=D.map(d=>({d,p:parts(d[1],d[2],d[3],d[4])})).map(o=>({...o,s:score(o.p)})).map(o=>{const[f,sn,t]=DZ[o.d[0]],l=o.d[4];const zp={fod:25*(1-cl(f)),past:25*o.s/100,snow:20*cl(sn/35),cold:15*cl((2-t)/6),load:15*cl((l-.5)/1.5)};const m=Math.round(Object.values(zp).reduce((a,b)=>a+b)),ofc=OF[o.d[0]]||0,z=Math.round(.5*m+.5*[28,40,55,75][ofc]);const typ=sn>=25?'Цагаан зуд':(sn<6&&f<.6?'Хар зуд':(t<=-3?'Хүйтний зуд':'Холимог'));return{...o,zp,z,m,ofc,f,sn,t,typ}}).sort((a,b)=>b.s-a.s);
+const czd=z=>z<35?['Зудын эрсдэл бага','var(--lo)',['Өвс тэжээлийн нөөцөө хадгалж, цаг агаарын мэдээг тогтмол хянах','Өвөлжөө, хашаа хороогоо урьдчилан бэлтгэх']]:z<50?['Зудын эрсдэл дунд','var(--mid)',['Өвс, тэжээлийн нөөцийг малын тоонд хүрэлцэхүйц болгох','Өвөлжөө, хашаа хороогоо бэхжүүлэх','Турьтай малыг ялгаж, тусгай арчилгаа хийх']]:['Зудын өндөр эрсдэл','var(--hi)',['Яаралтай тэжээлийн нөөц, дэмжлэг хүсэх','Отрын нүүдлийн төлөвлөгөө гаргах','Мал эмнэлэг, нөөцийн байгууллагатай холбогдох','Орон нутгийн онцгой байдлын албанд мэдэгдэх']];
+let layer='dzud';
+const val=o=>layer==='dzud'?o.z:layer==='all'?Math.round(.4*o.s+.6*o.z):o.s,LC=v=>layer==='dzud'?czd(v):cls(v);
+let sel=0,mode="aimag";
+function drawList(){document.getElementById("list").innerHTML=rows.map((o,i)=>({o,i})).sort((a,b)=>val(b.o)-val(a.o)).map(({o,i})=>`<div class="row ${i===sel?"on":""}" data-i="${i}"><span class="n">${o.d[0]}</span><span class="b"><i style="width:${val(o)}%;background:${col(val(o))}"></i></span><span class="s">${val(o)}</span></div>`).join("")}
+function bar(p){return`<div class="contrib">${Object.keys(p).map(k=>`<i style="width:${p[k]}%;background:${C[k]}" title="${L[k]}"></i>`).join("")}</div><div class="leg">${Object.keys(p).map(k=>`<span><i style="background:${C[k]}"></i>${L[k]}: ${p[k].toFixed(0)}</span>`).join("")}</div>`}
+function drawDetailP(){const o=rows[sel],c=cls(o.s);document.getElementById("detail").innerHTML=`<h2>${o.d[0]} ${o.d[0]==="Улаанбаатар"?"хот":"аймаг"} · ${REG[o.d[0]]}</h2><span class="big" style="color:${col(o.s)}">${o.s}</span><span class="tag" style="background:${c[1]}">${c[0]}</span>
+<div class="k"><span>NDVI</span><b>${o.d[1]}</b></div><div class="k"><span>Хур тунадасны хазайлт</span><b>${o.d[2]}%</b></div><div class="k"><span>Температурын хазайлт</span><b>+${o.d[3]}°C</b></div><div class="k"><span>Малын ачаалал (даацтай харьцуулсан)</span><b>×${o.d[4]}</b></div>${bar(o.p)}<ul class="act">${c[2].map(a=>`<li>${a}</li>`).join("")}</ul>`}
+
+/* ---------- Газрын зураг ---------- */
+const G={"Өмнөговь":[104.5,43.6],"Дундговь":[106,45.5],"Дорноговь":[109.6,44.4],"Говь-Алтай":[96,45.6],"Баянхонгор":[100.6,45.4],"Ховд":[92,47.2],"Завхан":[96.2,48.3],"Увс":[92.8,50],"Баян-Өлгий":[89.8,49.1],"Архангай":[101.4,47.8],"Өвөрхангай":[103,46.2],"Төв":[106.5,47.5],"Сэлэнгэ":[106.6,49.6],"Булган":[103.4,48.9],"Хөвсгөл":[100.4,50.6],"Орхон":[104.8,49.1],"Дархан-Уул":[106,49.4],"Хэнтий":[110.8,47.7],"Дорнод":[115.3,48],"Сүхбаатар":[113.3,45.7],"Говьсүмбэр":[108.4,46.8],"Улаанбаатар":[106.9,47.9]};
+const REG={};["Баян-Өлгий","Ховд","Увс","Завхан","Говь-Алтай"].forEach(n=>REG[n]="Баруун бүс");["Архангай","Баянхонгор","Хөвсгөл","Орхон","Булган","Өвөрхангай"].forEach(n=>REG[n]="Хангайн бүс");["Төв","Говьсүмбэр","Сэлэнгэ","Дархан-Уул","Дундговь","Өмнөговь","Дорноговь","Улаанбаатар"].forEach(n=>REG[n]="Төвийн бүс");["Дорнод","Сүхбаатар","Хэнтий"].forEach(n=>REG[n]="Зүүн бүс");
+const WT={"Өмнөговь":900,"Дорнод":800,"Хөвсгөл":450,"Баянхонгор":500,"Завхан":300,"Говь-Алтай":500,"Дорноговь":300,"Сүхбаатар":200,"Хэнтий":100,"Дундговь":100,"Орхон":-600,"Дархан-Уул":-500,"Сэлэнгэ":-200,"Говьсүмбэр":-400,"Баян-Өлгий":-200,"Булган":-100,"Өвөрхангай":-100,"Улаанбаатар":-900};
+const Q=(lo,la)=>[(lo-87)*17+10,(52.5-la)*25+6];
+const OUT=[[87.75,49.17],[88.8,49.45],[90,50.15],[91,50.55],[92.2,50.7],[94.3,50],[95.5,50],[97.2,49.7],[98,50.4],[98.2,51.9],[99.5,51.6],[100.5,51.7],[102.2,51.3],[103.6,50.4],[105,50.4],[106.8,50.35],[108.5,49.3],[110,49.15],[112,49.4],[114.3,50.2],[115.5,49.9],[116.7,49.8],[117.8,49.5],[119.2,48.1],[119.9,46.7],[118.5,46.7],[117.4,46.5],[116,45.1],[114.5,45.4],[113.6,44.8],[112.4,45.05],[111.9,43.7],[111,43.4],[110,42.7],[108.5,42.4],[107,42.3],[105,41.6],[104.5,41.8],[102,42.2],[101,42.55],[99.5,42.55],[97.2,42.75],[96.4,42.75],[95.3,44],[94.3,44.3],[93.5,45],[91.6,45.1],[90.9,45.2],[90.7,46],[91,46.6],[90.1,47.5],[90,47.9],[89,48],[88.8,48.5]].map(p=>Q(...p));
+const SITES=rows.map(o=>Q(...G[o.d[0]])),SW=rows.map(o=>WT[o.d[0]]||0);
+function clip(poly,a,b,wa,wb){const dx=b[0]-a[0],dy=b[1]-a[1],k=(wa-wb)/(2*(dx*dx+dy*dy)),mx=(a[0]+b[0])/2+k*dx,my=(a[1]+b[1])/2+k*dy,f=p=>(p[0]-mx)*dx+(p[1]-my)*dy,out=[];for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],fp=f(p),fq=f(q);if(fp<=0)out.push(p);if((fp<0&&fq>0)||(fp>0&&fq<0)){const t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return out}
+const CELLS=SITES.map((s,i)=>{let poly=OUT;SITES.forEach((t,j)=>{if(j!==i&&poly.length)poly=clip(poly,s,t,SW[i],SW[j])});return poly});
+function cen(c){let a=0,x=0,y=0;for(let i=0;i<c.length;i++){const p=c[i],q=c[(i+1)%c.length],f=p[0]*q[1]-q[0]*p[1];a+=f;x+=(p[0]+q[0])*f;y+=(p[1]+q[1])*f}a/=2;return{x:x/(6*a),y:y/(6*a),a:Math.abs(a)}}
+const CEN=CELLS.map(cen);
+const chk=p=>{const o=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];o.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}return o};
+const SM=CELLS.map(c=>chk(chk(c))),SO=chk(chk(OUT));
+const LK=[[100.5,51.05,3,7,'Хөвсгөл нуур'],[92.8,50.35,11,7,'Увс нуур'],[93.4,49.2,8,5,'Хяргас нуур']];
+const pts=c=>c.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+const RS={};rows.forEach((o,i)=>{(RS[REG[o.d[0]]]=RS[REG[o.d[0]]]||[]).push(i)});
+const RA=r=>Math.round(RS[r].reduce((a,i)=>a+val(rows[i]),0)/RS[r].length);
+const TX="fill='#fff' stroke='rgba(0,0,0,.55)' stroke-width='2.6' paint-order='stroke' stroke-linejoin='round' text-anchor='middle' pointer-events='none'";
+function drawMap(){const sr=REG[rows[sel].d[0]];let h="<defs><filter id='sh' x='-5%' y='-5%' width='110%' height='115%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='.28'/></filter></defs>";
+for(let lo=90;lo<=120;lo+=10){const a=Q(lo,41.5),b=Q(lo,52.8);h+=`<line x1='${a[0]}' y1='${a[1]}' x2='${b[0]}' y2='${b[1]}' stroke='var(--bd)' stroke-width='.6' stroke-dasharray='3 4'/><text x='${a[0]}' y='${a[1]+8}' font-size='7' fill='var(--mu)' text-anchor='middle'>${lo}°E</text>`}
+for(let la=42;la<=52;la+=2){const a=Q(86.8,la),b=Q(120.5,la);h+=`<line x1='${a[0]}' y1='${a[1]}' x2='${b[0]}' y2='${b[1]}' stroke='var(--bd)' stroke-width='.6' stroke-dasharray='3 4'/><text x='4' y='${a[1]-2}' font-size='7' fill='var(--mu)'>${la}°N</text>`}
+h+=`<polygon points='${pts(SO)}' fill='var(--bd)' filter='url(#sh)'/>`;
+let ov="";
+rows.forEach((o,i)=>{const r=REG[o.d[0]],v=mode==="aimag"?val(o):RA(r),on=mode==="aimag"?i===sel:r===sr;
+h+=`<polygon data-i='${i}' points='${pts(SM[i])}' fill='${col(v)}' fill-opacity='${on?1:.8}' stroke='var(--card)' stroke-width='${mode==="aimag"?1:.5}' stroke-linejoin='round'><title>${o.d[0]} · ${val(o)} (${r})</title></polygon>`;
+if(on)ov+=`<polygon points='${pts(SM[i])}' fill='none' stroke='var(--tx)' stroke-width='2.2' stroke-linejoin='round' pointer-events='none'/>`});
+h+=`<clipPath id='cc'><polygon points='${pts(SO)}'/></clipPath><filter id='tx' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.035 .05' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .1  0 0 0 .9 -.25'/></filter><rect x='0' y='0' width='580' height='290' filter='url(#tx)' clip-path='url(#cc)' opacity='.22' pointer-events='none'/>`;
+if(snowOn&&layer!=='pasture'){rows.forEach((o,i)=>{h+=`<polygon points='${pts(SM[i])}' fill='#fff' fill-opacity='${(.55*cl(o.sn/35)).toFixed(2)}' pointer-events='none'/>`})}
+const MT=[['Алтай',[88.8,49.4],[95.5,45.3]],['Хангай',[97,48.1],[103.5,46.4]],['Хэнтий',[106.5,49.2],[111.5,48.2]]];
+MT.forEach(([n,a,b])=>{for(let t=0;t<=6;t++){const[x,y]=Q(a[0]+(b[0]-a[0])*t/6,a[1]+(b[1]-a[1])*t/6);h+=`<path d='M${x-4} ${y+3}L${x} ${y-4}L${x+4} ${y+3}Z' fill='var(--tx)' opacity='.3' pointer-events='none'/>`}const[mx,my]=Q((a[0]+b[0])/2,(a[1]+b[1])/2);h+=`<text x='${mx}' y='${my-8}' text-anchor='middle' font-size='6.5' font-style='italic' fill='var(--tx)' opacity='.6' pointer-events='none'>${n}</text>`});
+if(snowOn&&layer!=='pasture'){let f="<g clip-path='url(#cc)' pointer-events='none'>";for(let k=0;k<36;k++){const x=(k*97)%580,r=.9+(k%3)*.45,d=7+(k%5)*1.3,bg=(k*.83%d).toFixed(2);f+=`<circle class='fl' cx='${x}' cy='-4' r='${r}' fill='#fff' opacity='.85'><animate attributeName='cy' from='-4' to='296' dur='${d}s' begin='-${bg}s' repeatCount='indefinite'/><animate attributeName='cx' values='${x};${x+8};${x-6};${x}' dur='${d}s' begin='-${bg}s' repeatCount='indefinite'/></circle>`}h+=f+'</g>'}
+h+=ov;
+LK.forEach(l=>{const[x,y]=Q(l[0],l[1]);h+=`<ellipse cx='${x}' cy='${y}' rx='${l[2]}' ry='${l[3]}' fill='#6fb1e3' stroke='#fff' stroke-width='.8' opacity='.92' pointer-events='none'><title>${l[4]}</title></ellipse>`});
+h+=`<g pointer-events='none' font-size='8' fill='var(--mu)'><line x1='500' y1='278' x2='545' y2='278' stroke='var(--mu)' stroke-width='2'/><text x='522' y='273' text-anchor='middle'>200 км</text><text x='560' y='20' text-anchor='middle' font-size='11' font-weight='700'>N</text><path d='M560 24 L556 34 L560 31 L564 34 Z' fill='var(--mu)'/></g>`;
+if(mode==="aimag"){rows.forEach((o,i)=>{const c=CEN[i],small=c.a<1500;h+=`<text x='${c.x}' y='${c.y+(small?3:0)}' ${TX} font-size='${small?9:12}' font-weight='700'>${val(o)}</text>`+(small?"":`<text x='${c.x}' y='${c.y+10}' ${TX} font-size='7.5'>${o.d[0]}</text>${layer!=='pasture'?`<text x='${c.x}' y='${c.y+19}' ${TX} font-size='6.5'>❄${o.sn}см</text>`:''}`)})}
+else{Object.keys(RS).forEach(r=>{let A=0,x=0,y=0;RS[r].forEach(i=>{A+=CEN[i].a;x+=CEN[i].x*CEN[i].a;y+=CEN[i].y*CEN[i].a});h+=`<text x='${x/A}' y='${y/A}' ${TX} font-size='18' font-weight='700'>${RA(r)}</text><text x='${x/A}' y='${y/A+12}' ${TX} font-size='9.5'>${r}</text>`})}
+h+=`<polygon points='${pts(SO)}' fill='none' stroke='var(--tx)' stroke-width='1.3' stroke-linejoin='round' pointer-events='none'/>`;
+document.getElementById("map").innerHTML=h;mp.style.background=layer==='pasture'?'var(--sea)':'color-mix(in srgb,#8fb4ff 16%,var(--sea))'}
+const LV={'Өмнөговь':2.1,'Дундговь':2.2,'Дорноговь':1.5,'Говь-Алтай':2.6,'Баянхонгор':3.7,'Ховд':2.7,'Завхан':3,'Увс':2.1,'Баян-Өлгий':2,'Архангай':3.4,'Өвөрхангай':4.6,'Төв':3.2,'Сэлэнгэ':1.2,'Булган':2.1,'Хөвсгөл':3.3,'Орхон':.2,'Дархан-Уул':.4,'Хэнтий':2.4,'Дорнод':1.9,'Сүхбаатар':2.3,'Говьсүмбэр':.4,'Улаанбаатар':.5};
+function drawDetailA(){const o=rows[sel],a=val(o),c=cls(a),lv=LV[o.d[0]];document.getElementById('detail').innerHTML=`<h2>${o.d[0]} · ${REG[o.d[0]]} · Нэгдсэн эрсдэл</h2><span class='big' style='color:${col(a)}'>${a}</span><span class='tag' style='background:${c[1]}'>${c[0]}</span>${a>=55?`<div style='margin-top:10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--hi) 15%,transparent);font-size:13px'>⚠️ Малчдад анхааруулга: өвс тэжээл, өвөлжөө хашаагаа яаралтай бэхжүүлж, цаг агаарын мэдээг өдөр бүр хянаарай.</div>`:''}<div class='k'><span>Бэлчээрийн доройтол</span><b style='color:${col(o.s)}'>${o.s}</b></div><div class='k'><span>Зудын эрсдэл</span><b style='color:${col(o.z)}'>${o.z}</b></div><div class='k'><span>Мал (жишээ утга)</span><b>${lv} сая толгой</b></div><div class='k'><span>Бэлчээрийн даацын ачаалал</span><b>×${o.d[4]}</b></div><div class='k'><span>Албан ёсны урьдчилсан төлөв (2026.11)</span><b style='text-align:right;max-width:55%'>${OFN[o.ofc]}</b></div><ul class='act'>${czd(o.z)[2].slice(0,2).concat(cls(o.s)[2].slice(0,2)).map(x=>`<li>${x}</li>`).join('')}</ul>`}
+function pear(x,y){const n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return a/Math.sqrt(b*c)}
+function drawAna(){const v=val,T=layer==='dzud'?[50,35]:[60,35],tot=rows.reduce((a,o)=>a+LV[o.d[0]],0),hi=rows.filter(o=>v(o)>=T[0]),mi=rows.filter(o=>v(o)>=T[1]&&v(o)<T[0]),lo=rows.filter(o=>v(o)<T[1]),sh=a=>Math.round(100*a.reduce((s,o)=>s+LV[o.d[0]],0)/tot),seg=(a,c)=>`<div style='flex:${a.length||.001};background:${c};color:#fff;text-align:center;font-size:12px;padding:3px 0;min-width:0'>${a.length||''}</div>`;
+const top=[...rows].sort((a,b)=>v(b)-v(a)).slice(0,5),r1=pear(rows.map(o=>o.d[4]),rows.map(v)),r2=pear(rows.map(o=>o.d[1]),rows.map(o=>o.s)),reg=Object.keys(RS).map(r=>[r,RA(r)]).sort((a,b)=>b[1]-a[1]),nm={dzud:'Зуд',all:'Нэгдсэн',pasture:'Бэлчээр'}[layer];
+document.getElementById('ana').innerHTML=`<div><h3>Эрсдэлийн хуваарилалт · ${nm}</h3><div style='display:flex;border-radius:8px;overflow:hidden'>${seg(lo,'var(--lo)')}${seg(mi,'var(--mid)')}${seg(hi,'var(--hi)')}</div><div class='leg'><span><i style='background:var(--lo)'></i>Бага ${lo.length}</span><span><i style='background:var(--mid)'></i>Дунд ${mi.length}</span><span><i style='background:var(--hi)'></i>Өндөр ${hi.length}</span></div><div class='k'><span>Өндөр эрсдэлтэй нутаг дахь мал</span><b>${sh(hi)}%</b></div><div class='k'><span>Дунд ба өндөр эрсдэлтэй нутаг дахь мал</span><b>${sh(hi)+sh(mi)}%</b></div>${layer==='dzud'?`<div class='k'><span>Зудын хандлага</span><b style='text-align:right;max-width:60%'>${['Цагаан зуд','Хар зуд','Хүйтний зуд','Холимог'].map(t=>t+' '+rows.filter(o=>o.typ===t).length).join(' · ')}</b></div>`:''}</div><div><h3>Бүс нутгийн дундаж оноо</h3>${reg.map(([r,a])=>`<div class='row' style='cursor:default'><span class='n' style='width:100px'>${r}</span><span class='b'><i style='width:${a}%;background:${col(a)}'></i></span><span class='s'>${a}</span></div>`).join('')}</div><div><h3>Топ 5 эмзэг нутаг</h3>${top.map((o,i)=>`<div class='k' style='margin-top:6px'><span>${i+1}. ${o.d[0]}</span><b style='color:${col(v(o))}'>${v(o)}</b></div>`).join('')}<div class='k'><span>Малын ачаалал ↔ эрсдэл (r)</span><b>${r1.toFixed(2)}</b></div><div class='k'><span>NDVI ↔ бэлчээрийн доройтол (r)</span><b>${r2.toFixed(2)}</b></div></div>`}
+const DONE=(()=>{try{return JSON.parse(localStorage.getItem('taiga_done')||'{}')}catch(e){return{}}})();
+const PR={'Яаралтай':0,'Өнөөдөр':1,'7 хоногт':2},PC={'Яаралтай':'var(--hi)','Өнөөдөр':'#c98a10','7 хоногт':'var(--lo)'};
+function adv(o){const a=[];
+if(o.z>=50||o.ofc>=3)a.push(['Яаралтай','Онцгой байдлын алба, сумын засаг даргатай холбогдож, нөөц тэжээл ба отрын нүүдлийн төлөвлөгөөгөө өнөөдөр тохирно']);
+if(o.t<=-2.5)a.push(['Яаралтай','Жавартай үед төл, сул дорой, хээлтэй малыг дулаан хороонд оруулж, салхины хамгаалалт ба уус халуун байлгана']);
+if(o.sn>=25)a.push(['Өнөөдөр',`Цасны зузаан ${o.sn} см (цагаан зудын эрсдэл): малыг хол гаргахгүй, өвс тэжээл нэмж өгч, цас түрж бэлчээр нээнэ`]);
+if(o.sn<6&&o.f<.6)a.push(['Өнөөдөр','Цас багатай, өвс дутмаг (хар зудын эрсдэл): ус, тэжээлийн хангалтыг шалгаж, тэжээлийн хэрэглээг хуваарилна']);
+if(o.f<.7)a.push(['Өнөөдөр',`Өвс тэжээлийн нөөц хэрэгцээний ${Math.round(o.f*100)}%: дутагдлыг нөхөх тэжээл захиалж, малын тоог тэжээлд тохируулна`]);
+if(o.d[4]>1.3)a.push(['7 хоногт',`Малын ачаалал ×${o.d[4]} (даацаас хэтэрсэн): турьтай, борлуулах малаа ялгаж, ачааллыг бууруулна`]);
+if(o.s>=60)a.push(['7 хоногт','Бэлчээр доройтсон тул хаварт бэлчээрийг амраах, ээлжлэн ашиглах төлөвлөгөө гаргана']);
+a.push(['Өнөөдөр','Цаг уурын байгууллагын (NAMEM) мэдээ, аюултай үзэгдлийн анхааруулгыг өдөр бүр шалгана']);
+a.push(['7 хоногт','Өвөлжөө, хашаа хороо, дулаалгын засварыг шалгана']);
+return a.sort((x,y)=>PR[x[0]]-PR[y[0]])}
+function drawAdv(){const o=rows[sel],a=adv(o),k=i=>o.d[0]+':'+i,d=a.filter((_,i)=>DONE[k(i)]).length,p=Math.round(100*d/a.length);document.getElementById('adv').innerHTML=`<h2>✅ Өнөөдрийн зөвлөмж · ${o.d[0]}</h2><div class='k' style='margin-top:0'><span>Бэлтгэлийн хангалт (${d}/${a.length})</span><b>${p}%</b></div><div style='height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0 8px'><i style='display:block;height:100%;width:${p}%;background:var(--ac)'></i></div>${a.map((x,i)=>`<label class='ad'><input type='checkbox' data-k='${k(i)}' ${DONE[k(i)]?'checked':''}><span class='pr' style='background:${PC[x[0]]}'>${x[0]}</span><span>${x[1]}</span></label>`).join('')}<p class='note' style='margin:8px 0 0'>Зөвлөмж нь ерөнхий чиглэл бөгөөд албан ёсны удирдамжийг (ОБГ, сумын засаг дарга) орлохгүй. Тэмдэглэгээ энэ төхөөрөмжид тусдаа хадгалагдана.</p>`}
+document.getElementById('adv').addEventListener('change',e=>{const c=e.target.closest('input[data-k]');if(!c)return;DONE[c.dataset.k]=c.checked;try{localStorage.setItem('taiga_done',JSON.stringify(DONE))}catch(x){}drawAdv()});
+function focusSel(){const c=CELLS[sel],xs=c.map(p=>p[0]),ys=c.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const w=Math.min(580,Math.max((x1-x0)*1.5,(y1-y0)*3,110)),h=w/2,cx=(x0+x1)/2,cy=(y0+y1)/2,t=[Math.max(0,Math.min(580-w,cx-w/2)),Math.max(0,Math.min(290-h,cy-h/2)),w,h],s=[...vb];let k=0;const st=()=>{k+=.08;const e=1-Math.pow(1-Math.min(k,1),3);vb=s.map((v,i)=>v+(t[i]-v)*e);setVB();if(k<1)requestAnimationFrame(st)};st()}
+document.getElementById('zf').onclick=focusSel;
+const ZL={fod:'Өвс тэжээлийн нөөц',past:'Бэлчээрийн байдал',snow:'Цасны зузаан',cold:'Хүйтний нөлөө',load:'Малын ачаалал'},ZC={fod:'#c9a27a',past:'#8cc98a',snow:'#a9c9f0',cold:'#9aa6e6',load:'#ecd272'};
+function drawDetail(){drawAdv();if(layer==='pasture')return drawDetailP();if(layer==='all')return drawDetailA();const o=rows[sel],c=czd(o.z),zp=o.zp;document.getElementById('detail').innerHTML=`<h2>${o.d[0]} · ${REG[o.d[0]]} · Зудын эрсдэл</h2><span class='big' style='color:${col(o.z)}'>${o.z}</span><span class='tag' style='background:${c[1]}'>${c[0]}</span><div class='k'><span>Зудын төрөл (хандлага)</span><b>${o.typ}</b></div><div class='k'><span>Цаг уурын байгууллагын урьдчилсан төлөв (2026.11)</span><b style='text-align:right;max-width:55%'>${OFN[o.ofc]}</b></div><div class='k'><span>Цасны зузаан</span><b>${o.sn} см</b></div><div class='k'><span>Өвлийн температурын хазайлт</span><b>${o.t>0?'+':''}${o.t}°C</b></div><div class='k'><span>Өвс тэжээлийн нөөц (хэрэгцээнд)</span><b>${Math.round(o.f*100)}%</b></div><div class='contrib'>${Object.keys(zp).map(k=>`<i style='width:${zp[k]}%;background:${ZC[k]}' title='${ZL[k]}'></i>`).join('')}</div><div class='leg'>${Object.keys(zp).map(k=>`<span><i style='background:${ZC[k]}'></i>${ZL[k]}: ${zp[k].toFixed(0)}</span>`).join('')}</div><ul class='act'>${c[2].map(a=>`<li>${a}</li>`).join('')}</ul>`}
+function setLayer(l){layer=l;document.getElementById('l1').classList.toggle('on',l==='pasture');document.getElementById('l2').classList.toggle('on',l==='dzud');document.getElementById('l3').classList.toggle('on',l==='all');drawAna();drawStats();drawList();drawDetail();drawMap()}
+document.getElementById('l1').onclick=()=>setLayer('pasture');document.getElementById('l2').onclick=()=>setLayer('dzud');document.getElementById('l3').onclick=()=>setLayer('all');
+function pick(i){sel=i;drawList();drawDetail();drawMap()}
+let snowOn=true;document.getElementById('snw').onchange=e=>{snowOn=e.target.checked;drawMap()};
+function setMode(m){mode=m;document.getElementById("m1").classList.toggle("on",m==="aimag");document.getElementById("m2").classList.toggle("on",m==="bus");drawMap()}
+document.getElementById("m1").onclick=()=>setMode("aimag");document.getElementById("m2").onclick=()=>setMode("bus");
+document.getElementById("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r)pick(+r.dataset.i)});
+const mp=document.getElementById('map'),tip=document.getElementById('tip');
+let vb=[0,0,580,290],moved=false,drag=null;
+document.getElementById('map').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g&&!moved)pick(+g.dataset.i)});
+mp.addEventListener('mousemove',e=>{if(drag){tip.style.display='none';return}const g=e.target.closest('[data-i]');if(!g){tip.style.display='none';return}const o=rows[+g.dataset.i],b=mp.parentNode.getBoundingClientRect();tip.innerHTML=`<b>${o.d[0]}</b><br>${layer==='dzud'?'Зудын оноо':'Оноо'}: <b style='color:${col(val(o))}'>${val(o)}</b> · ${LC(val(o))[0]}<br><span style='color:var(--mu)'>${REG[o.d[0]]} · NDVI ${o.d[1]}</span>`;tip.style.display='block';let x=e.clientX-b.left+14,y=e.clientY-b.top+14;if(x>b.width-185)x-=200;tip.style.left=x+'px';tip.style.top=y+'px'});
+mp.addEventListener('mouseleave',()=>tip.style.display='none');
+const setVB=()=>mp.setAttribute('viewBox',vb.map(v=>v.toFixed(1)).join(' '));
+function clampVB(){vb[0]=Math.max(0,Math.min(580-vb[2],vb[0]));vb[1]=Math.max(0,Math.min(290-vb[3],vb[1]))}
+function zoom(f,fx=.5,fy=.5){const w=Math.max(60,Math.min(580,vb[2]*f)),h=w/2,px=vb[0]+vb[2]*fx,py=vb[1]+vb[3]*fy;vb=[px-w*fx,py-h*fy,w,h];clampVB();setVB()}
+document.getElementById('zi').onclick=()=>zoom(.7);document.getElementById('zo').onclick=()=>zoom(1/.7);document.getElementById('zr').onclick=()=>{vb=[0,0,580,290];setVB()};
+mp.addEventListener('wheel',e=>{e.preventDefault();const b=mp.getBoundingClientRect();zoom(e.deltaY<0?.85:1/.85,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)},{passive:false});
+mp.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:[...vb]};moved=false});
+window.addEventListener('pointermove',e=>{if(!drag)return;const b=mp.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;if(moved){vb[0]=drag.vb[0]-dx*vb[2]/b.width;vb[1]=drag.vb[1]-dy*vb[3]/b.height;clampVB();setVB()}});
+window.addEventListener('pointerup',()=>{drag=null;setTimeout(()=>{moved=false},0)});
+function drawStats(){const hi=0,mid=0;const z=layer==='dzud',v=val,T=z?[50,35]:[60,35],top=[...rows].sort((a,b)=>v(b)-v(a))[0],H=rows.filter(o=>v(o)>=T[0]).length,M=rows.filter(o=>v(o)>=T[1]&&v(o)<T[0]).length,avg=Math.round(rows.reduce((a,o)=>a+v(o),0)/rows.length);const c=(t,v,k)=>`<div class='card' style='padding:10px 14px'><div style='font-size:12px;color:var(--mu)'>${t}</div><div style='font-size:24px;font-weight:700;color:${k}'>${v}</div></div>`;document.getElementById('stats').innerHTML=c('Улсын дундаж оноо',avg,col(avg))+c('Өндөр эрсдэлтэй',H+' нутаг','var(--hi)')+c('Дунд эрсдэлтэй',M+' нутаг','var(--mid)')+c('Хамгийн эмзэг нутаг',top.d[0],col(v(top)))}
+
+/* ---------- Симулятор ---------- */
+const S=[["ndvi","NDVI",.1,.6,.01,.3],["rain","Хур тунадасны хазайлт (%)",-50,50,1,0],["temp","Температурын хазайлт (°C)",-1,3,.1,1],["load","Малын ачаалал (×даац)",.5,2,.05,1]];
+document.getElementById("sliders").innerHTML=S.map(s=>`<div class="k"><span>${s[1]}</span><b id="v_${s[0]}">${s[5]}</b></div><input type="range" id="r_${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${s[5]}">`).join("");
+function sim(){const v=S.map(s=>+document.getElementById("r_"+s[0]).value);S.forEach((s,i)=>document.getElementById("v_"+s[0]).textContent=v[i]);const sc=score(parts(...v)),c=cls(sc);const e=document.getElementById("simScore");e.textContent=sc;e.style.color=col(sc);const t=document.getElementById("simTag");t.textContent=c[0];t.style.background=c[1]}
+document.getElementById("sliders").addEventListener("input",sim);
+try{const cv=document.createElement('canvas');cv.width=cv.height=180;const cx=cv.getContext('2d');cx.fillStyle='#2f7d4a';cx.fillRect(0,0,180,180);cx.font='110px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🌲',90,98);const ic=document.createElement('link');ic.rel='apple-touch-icon';ic.href=cv.toDataURL('image/png');document.head.appendChild(ic)}catch(e){}
+const TB={today:()=>document.querySelector('main>section'),map:()=>document.getElementById('map').closest('.card'),adv:()=>document.getElementById('adv'),ana:()=>document.getElementById('ana').closest('.card')};
+document.getElementById('tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(a)TB[a.dataset.t]().scrollIntoView({behavior:'smooth',block:'start'})});
+try{const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const k=Object.keys(TB).find(k=>TB[k]()===en.target);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===k))}})},{rootMargin:'-30% 0px -60% 0px'});Object.values(TB).forEach(f=>io.observe(f()))}catch(e){}
+document.getElementById('inst').onclick=()=>{const h=document.getElementById('insth');h.hidden=!h.hidden};
+{const n=new Date(),p=x=>String(x).padStart(2,'0');document.getElementById('td').textContent=n.getFullYear()+'.'+p(n.getMonth()+1)+'.'+p(n.getDate())}
+drawStats();drawAna();drawList();drawDetail();drawMap();sim();
+</script>
+</body>
+</html>
